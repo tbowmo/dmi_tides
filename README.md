@@ -1,5 +1,7 @@
 # DMI Tides
 
+![DMI Open Data](./custom_components/dmi_tides/brand/icon.png)
+
 The DMI Tides custom integration provides tide predictions and recent measured
 sea levels from the Danish Meteorological Institute (DMI) for a selected tide
 station. It uses DMI's public Ocean Observations API and does not require an
