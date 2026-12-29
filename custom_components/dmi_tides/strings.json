@@ -22,6 +22,9 @@
   },
   "entity": {
     "sensor": {
+      "sea_level": {
+        "name": "Sea level"
+      },
       "next_high_tide": {
         "name": "Next high tide"
       },
