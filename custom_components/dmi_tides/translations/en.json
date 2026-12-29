@@ -1,0 +1,47 @@
+{
+    "config": {
+        "abort": {
+            "already_configured": "Location is already configured"
+        },
+        "error": {
+            "cannot_connect": "Failed to connect",
+            "unknown": "Unexpected error"
+        },
+        "step": {
+            "user": {
+                "data": {
+                    "station_id": "Station"
+                },
+                "data_description": {
+                    "station_id": "The selected station provides tide predictions for its location."
+                },
+                "description": "Select a tide station. The station closest to your Home Assistant home location is highlighted.",
+                "title": "Select a tide station"
+            }
+        }
+    },
+    "entity": {
+        "sensor": {
+            "next_high_tide": {
+                "name": "Next high tide"
+            },
+            "next_low_tide": {
+                "name": "Next low tide"
+            },
+            "previous_high_tide": {
+                "name": "Previous high tide"
+            },
+            "previous_low_tide": {
+                "name": "Previous low tide"
+            },
+            "tide_direction": {
+                "name": "Tide direction",
+                "state": {
+                    "falling": "Falling",
+                    "rising": "Rising",
+                    "steady": "Steady"
+                }
+            }
+        }
+    }
+}

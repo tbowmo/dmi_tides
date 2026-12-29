@@ -1,0 +1,17 @@
+{
+  "domain": "dmi_tides",
+  "name": "DMI Tides",
+  "categories": ["weather_alerts"],
+  "codeowners": ["@tbowmo"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/tbowmo/dmi_tides#readme",
+  "homekit": {},
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "quality_scale": "bronze",
+  "requirements": [],
+  "ssdp": [],
+  "version": "0.1.0",
+  "zeroconf": []
+}

@@ -1,0 +1,47 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Placeringen er allerede konfigureret"
+    },
+    "error": {
+      "cannot_connect": "Kunne ikke oprette forbindelse",
+      "unknown": "Uventet fejl"
+    },
+    "step": {
+      "user": {
+        "data": {
+          "station_id": "Tidevandsstation"
+        },
+        "data_description": {
+          "station_id": "Den valgte station leverer tidevandsprognoser for sin placering."
+        },
+        "description": "Vælg en tidevandsstation. Stationen tættest på din Home Assistant-hjemmeplacering er fremhævet.",
+        "title": "Vælg en tidevandsstation"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_high_tide": {
+        "name": "Næste højvande"
+      },
+      "next_low_tide": {
+        "name": "Næste lavvande"
+      },
+      "previous_high_tide": {
+        "name": "Forrige højvande"
+      },
+      "previous_low_tide": {
+        "name": "Forrige lavvande"
+      },
+      "tide_direction": {
+        "name": "Tidevandsretning",
+        "state": {
+          "falling": "Faldende",
+          "rising": "Stigende",
+          "steady": "Stabil"
+        }
+      }
+    }
+  }
+}
