@@ -62,3 +62,56 @@ def test_calculate_tide_data_handles_no_predictions() -> None:
     assert result.previous_low is None
     assert result.next_high is None
     assert result.next_low is None
+
+
+def test_calculate_tide_data_interpolates_sea_level_when_unobserved() -> None:
+    """A short interval around now provides an estimated sea level."""
+    result = calculate_tide_data(
+        [
+            Prediction(NOW - timedelta(minutes=5), 10.0),
+            Prediction(NOW + timedelta(minutes=5), 20.0),
+        ],
+        NOW,
+    )
+
+    assert result.sea_level is None
+    assert result.sea_level_estimate is not None
+    assert result.sea_level_estimate.time == NOW
+    assert result.sea_level_estimate.value == 15.0
+
+
+def test_calculate_tide_data_does_not_extrapolate_or_bridge_large_gaps() -> None:
+    """An estimate requires predictions that closely bracket the current time."""
+    result = calculate_tide_data(
+        [
+            Prediction(NOW - timedelta(minutes=15), 10.0),
+            Prediction(NOW + timedelta(minutes=15), 20.0),
+        ],
+        NOW,
+    )
+
+    assert result.sea_level_estimate is None
+
+
+def test_calculate_tide_data_uses_exact_prediction_at_current_time() -> None:
+    """A prediction exactly at now can be used without interpolation."""
+    result = calculate_tide_data([_prediction(0, 12.0)], NOW)
+
+    assert result.sea_level_estimate is not None
+    assert result.sea_level_estimate.value == 12.0
+
+
+def test_calculate_tide_data_prefers_observed_sea_level() -> None:
+    """A real observation takes precedence over tide-prediction estimates."""
+    measurement = SeaLevelMeasurement(NOW - timedelta(minutes=10), 12.0)
+    result = calculate_tide_data(
+        [
+            Prediction(NOW - timedelta(minutes=5), 10.0),
+            Prediction(NOW + timedelta(minutes=5), 20.0),
+        ],
+        NOW,
+        measurement,
+    )
+
+    assert result.sea_level == measurement
+    assert result.sea_level_estimate is None

@@ -20,6 +20,7 @@ UPDATE_INTERVAL = timedelta(minutes=15)
 PREDICTION_HISTORY = timedelta(hours=24)
 PREDICTION_HORIZON = timedelta(hours=24)
 SEA_LEVEL_MAX_AGE = timedelta(hours=1)
+MAX_PREDICTION_GAP = timedelta(minutes=20)
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,14 @@ class TideEvent:
 
     time: datetime
     height: float
+
+
+@dataclass(frozen=True)
+class SeaLevelEstimate:
+    """An interpolated sea level from tide predictions."""
+
+    time: datetime
+    value: float
 
 
 @dataclass(frozen=True)
@@ -40,6 +49,7 @@ class TideData:
     next_high: TideEvent | None
     next_low: TideEvent | None
     sea_level: SeaLevelMeasurement | None = None
+    sea_level_estimate: SeaLevelEstimate | None = None
 
 
 type DmiTideConfigEntry = ConfigEntry[DmiTideCoordinator]
@@ -143,6 +153,36 @@ def calculate_tide_data(
             elif next_low is None:
                 next_low = event
 
-    return TideData(
-        direction, previous_high, previous_low, next_high, next_low, sea_level
+    sea_level_estimate = (
+        None if sea_level is not None else _estimate_sea_level(ordered, now)
     )
+
+    return TideData(
+        direction,
+        previous_high,
+        previous_low,
+        next_high,
+        next_low,
+        sea_level,
+        sea_level_estimate,
+    )
+
+
+def _estimate_sea_level(
+    predictions: list[Prediction], now: datetime
+) -> SeaLevelEstimate | None:
+    """Interpolate within a short interval of tide predictions around now."""
+    for prediction in predictions:
+        if prediction.time == now:
+            return SeaLevelEstimate(now, prediction.value)
+
+    for previous, current in pairwise(predictions):
+        if previous.time < now < current.time:
+            interval = current.time - previous.time
+            if interval > MAX_PREDICTION_GAP:
+                return None
+            elapsed = now - previous.time
+            fraction = elapsed / interval
+            value = previous.value + (current.value - previous.value) * fraction
+            return SeaLevelEstimate(now, value)
+    return None

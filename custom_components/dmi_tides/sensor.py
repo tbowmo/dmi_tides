@@ -98,20 +98,30 @@ class DmiTideSensor(CoordinatorEntity[DmiTideCoordinator], SensorEntity):
             return False
         if self.entity_description.key != "sea_level":
             return True
-        return (
-            self.coordinator.data is not None
-            and self.coordinator.data.sea_level is not None
+        return self.coordinator.data is not None and (
+            self.coordinator.data.sea_level is not None
+            or self.coordinator.data.sea_level_estimate is not None
         )
 
     @property
     @override
     def extra_state_attributes(self) -> dict[str, str] | None:
-        """Return the observation timestamp for the sea-level sensor."""
+        """Return the source and timestamp for the sea-level sensor."""
         if self.entity_description.key == "sea_level":
             data = self.coordinator.data
-            if data is None or data.sea_level is None:
+            if data is None:
                 return None
-            return {"last_observed": data.sea_level.time.isoformat()}
+            if data.sea_level is not None:
+                return {
+                    "source": "observation",
+                    "last_observed": data.sea_level.time.isoformat(),
+                }
+            if data.sea_level_estimate is not None:
+                return {
+                    "source": "prediction",
+                    "estimated_at": data.sea_level_estimate.time.isoformat(),
+                }
+            return None
         return super().extra_state_attributes
 
     @property
@@ -125,7 +135,11 @@ class DmiTideSensor(CoordinatorEntity[DmiTideCoordinator], SensorEntity):
         if self.entity_description.key == "tide_direction":
             return data.direction
         if self.entity_description.key == "sea_level":
-            return data.sea_level.value if data.sea_level is not None else None
+            if data.sea_level is not None:
+                return data.sea_level.value
+            if data.sea_level_estimate is not None:
+                return data.sea_level_estimate.value
+            return None
 
         events: dict[str, TideEvent | None] = {
             "previous_high_tide": data.previous_high,

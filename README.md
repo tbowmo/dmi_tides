@@ -43,14 +43,19 @@ The integration creates these sensors for the selected station:
 - Next high tide
 - Next low tide
 - Tide direction (rising, falling, or steady)
-- Latest measured sea level (centimeters)
+- Sea level (centimeters; measured when available, otherwise estimated from
+  tide predictions)
 
 Tide predictions and sea-level observations are refreshed every 15 minutes.
 Sea-level readings are only considered current for one hour and are not
-available at every station. The observation timestamp is available as the
-sensor's `last_observed` attribute. DMI observations are raw measurements and
-may contain errors. The integration requires an internet connection to reach
-DMI's API.
+available at every station. When there is no recent observation, the sensor
+interpolates between nearby tide predictions if they bracket the current time
+within 20 minutes. The sensor's `source` attribute identifies an
+`observation` or `prediction`; `last_observed` is provided for observations,
+and `estimated_at` for interpolated values. Estimates represent predicted tide
+level, not a measured sea level, and do not account for weather-driven changes.
+DMI observations are raw measurements and may contain errors. The integration
+requires an internet connection to reach DMI's API.
 
 Data source: [DMI Ocean Observations](https://opendataapi.dmi.dk/v2/oceanObs/collections),
 licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
