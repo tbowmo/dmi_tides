@@ -12,13 +12,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import DmiTideApi, DmiTideApiError, Prediction
+from .api import DmiTideApi, DmiTideApiError, Prediction, SeaLevelMeasurement
 from .const import CONF_STATION_ID, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 UPDATE_INTERVAL = timedelta(minutes=15)
 PREDICTION_HISTORY = timedelta(hours=24)
 PREDICTION_HORIZON = timedelta(hours=24)
+SEA_LEVEL_MAX_AGE = timedelta(hours=1)
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class TideData:
     previous_low: TideEvent | None
     next_high: TideEvent | None
     next_low: TideEvent | None
+    sea_level: SeaLevelMeasurement | None = None
 
 
 type DmiTideConfigEntry = ConfigEntry[DmiTideCoordinator]
@@ -79,10 +81,28 @@ class DmiTideCoordinator(DataUpdateCoordinator[TideData]):
         if not predictions:
             raise UpdateFailed("No tide predictions were returned")
 
-        return calculate_tide_data(predictions, now)
+        try:
+            sea_level = await self.api.async_get_latest_sea_level(
+                self.station_id,
+                now - SEA_LEVEL_MAX_AGE,
+                now,
+            )
+        except (aiohttp.ClientError, TimeoutError, DmiTideApiError) as err:
+            _LOGGER.warning(
+                "Error fetching sea-level observation for station %s: %s",
+                self.station_id,
+                err,
+            )
+            sea_level = None
+
+        return calculate_tide_data(predictions, now, sea_level)
 
 
-def calculate_tide_data(predictions: list[Prediction], now: datetime) -> TideData:
+def calculate_tide_data(
+    predictions: list[Prediction],
+    now: datetime,
+    sea_level: SeaLevelMeasurement | None = None,
+) -> TideData:
     """Calculate tide direction and recent and upcoming high and low tides."""
     ordered = sorted(predictions, key=lambda prediction: prediction.time)
     direction = "steady"
@@ -123,4 +143,6 @@ def calculate_tide_data(predictions: list[Prediction], now: datetime) -> TideDat
             elif next_low is None:
                 next_low = event
 
-    return TideData(direction, previous_high, previous_low, next_high, next_low)
+    return TideData(
+        direction, previous_high, previous_low, next_high, next_low, sea_level
+    )

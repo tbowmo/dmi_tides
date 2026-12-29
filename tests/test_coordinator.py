@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from custom_components.dmi_tides.api import Prediction
+from custom_components.dmi_tides.api import Prediction, SeaLevelMeasurement
 from custom_components.dmi_tides.coordinator import TideEvent, calculate_tide_data
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
@@ -14,6 +14,7 @@ def _prediction(hours_from_now: int, value: float) -> Prediction:
 
 def test_calculate_tide_data_finds_previous_and_next_tides() -> None:
     """Unordered predictions yield the surrounding extrema and direction."""
+    sea_level = SeaLevelMeasurement(NOW - timedelta(minutes=10), 12.0)
     result = calculate_tide_data(
         [
             _prediction(3, 2),
@@ -25,6 +26,7 @@ def test_calculate_tide_data_finds_previous_and_next_tides() -> None:
             _prediction(-4, 2),
         ],
         NOW,
+        sea_level,
     )
 
     assert result.direction == "rising"
@@ -32,6 +34,7 @@ def test_calculate_tide_data_finds_previous_and_next_tides() -> None:
     assert result.previous_low == TideEvent(NOW - timedelta(hours=2), 1)
     assert result.next_high == TideEvent(NOW + timedelta(hours=1), 4)
     assert result.next_low == TideEvent(NOW + timedelta(hours=2), 0)
+    assert result.sea_level == sea_level
 
 
 def test_calculate_tide_data_uses_later_interval_when_tide_is_steady() -> None:

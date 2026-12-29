@@ -7,7 +7,9 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
+from homeassistant.const import UnitOfLength
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -42,6 +44,13 @@ SENSORS: tuple[SensorEntityDescription, ...] = (
     SensorEntityDescription(
         key="tide_direction",
         translation_key="tide_direction",
+    ),
+    SensorEntityDescription(
+        key="sea_level",
+        translation_key="sea_level",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.CENTIMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
     ),
 )
 
@@ -83,7 +92,31 @@ class DmiTideSensor(CoordinatorEntity[DmiTideCoordinator], SensorEntity):
 
     @property
     @override
-    def native_value(self) -> str | datetime | None:
+    def available(self) -> bool:
+        """Return whether the entity has data to report."""
+        if not super().available:
+            return False
+        if self.entity_description.key != "sea_level":
+            return True
+        return (
+            self.coordinator.data is not None
+            and self.coordinator.data.sea_level is not None
+        )
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, str] | None:
+        """Return the observation timestamp for the sea-level sensor."""
+        if self.entity_description.key == "sea_level":
+            data = self.coordinator.data
+            if data is None or data.sea_level is None:
+                return None
+            return {"last_observed": data.sea_level.time.isoformat()}
+        return super().extra_state_attributes
+
+    @property
+    @override
+    def native_value(self) -> str | float | datetime | None:
         """Return the sensor value."""
         data = self.coordinator.data
         if data is None:
@@ -91,6 +124,8 @@ class DmiTideSensor(CoordinatorEntity[DmiTideCoordinator], SensorEntity):
 
         if self.entity_description.key == "tide_direction":
             return data.direction
+        if self.entity_description.key == "sea_level":
+            return data.sea_level.value if data.sea_level is not None else None
 
         events: dict[str, TideEvent | None] = {
             "previous_high_tide": data.previous_high,

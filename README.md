@@ -1,8 +1,9 @@
 # DMI Tides
 
-The DMI Tides custom integration provides tide predictions from the Danish
-Meteorological Institute (DMI) for a selected tide station. It uses DMI's
-public Ocean Observations API and does not require an API key.
+The DMI Tides custom integration provides tide predictions and recent measured
+sea levels from the Danish Meteorological Institute (DMI) for a selected tide
+station. It uses DMI's public Ocean Observations API and does not require an
+API key.
 
 ## Installation
 
@@ -40,9 +41,17 @@ The integration creates these sensors for the selected station:
 - Next high tide
 - Next low tide
 - Tide direction (rising, falling, or steady)
+- Latest measured sea level (centimeters)
 
-Tide predictions are refreshed every 15 minutes. The integration requires an
-internet connection to reach DMI's API.
+Tide predictions and sea-level observations are refreshed every 15 minutes.
+Sea-level readings are only considered current for one hour and are not
+available at every station. The observation timestamp is available as the
+sensor's `last_observed` attribute. DMI observations are raw measurements and
+may contain errors. The integration requires an internet connection to reach
+DMI's API.
+
+Data source: [DMI Ocean Observations](https://opendataapi.dmi.dk/v2/oceanObs/collections),
+licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 ## Removal
 

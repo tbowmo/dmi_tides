@@ -28,6 +28,9 @@
       "next_low_tide": {
         "name": "Næste lavvande"
       },
+      "sea_level": {
+        "name": "Seneste vandstand"
+      },
       "previous_high_tide": {
         "name": "Forrige højvande"
       },

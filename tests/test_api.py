@@ -9,6 +9,7 @@ from custom_components.dmi_tides.api import (
     DmiTideApi,
     DmiTideApiError,
     Prediction,
+    SeaLevelMeasurement,
     Station,
 )
 
@@ -100,6 +101,62 @@ async def test_async_get_predictions_parses_values_and_formats_query() -> None:
     assert session.requests[0][1]["datetime"] == (
         "2026-01-01T00:00:00Z/2026-01-02T00:00:00Z"
     )
+
+
+@pytest.mark.asyncio
+async def test_async_get_latest_sea_level_returns_newest_observation() -> None:
+    """Recent observation features are filtered and ordered by observed time."""
+    session = FakeSession(
+        [
+            {
+                "features": [
+                    {
+                        "properties": {
+                            "observed": "2026-01-01T10:10:00Z",
+                            "value": 12,
+                        }
+                    },
+                    {
+                        "properties": {
+                            "observed": "2026-01-01T10:00:00Z",
+                            "value": 9,
+                        }
+                    },
+                ]
+            }
+        ]
+    )
+
+    measurement = await DmiTideApi(session).async_get_latest_sea_level(
+        "station-1",
+        start=datetime.fromisoformat("2026-01-01T09:00:00+00:00"),
+        end=datetime.fromisoformat("2026-01-01T10:30:00+00:00"),
+    )
+
+    assert measurement == SeaLevelMeasurement(
+        datetime.fromisoformat("2026-01-01T10:10:00+00:00"),
+        12.0,
+    )
+    assert session.requests[0][0].endswith("/observation/items")
+    assert session.requests[0][1]["stationId"] == "station-1"
+    assert session.requests[0][1]["parameterId"] == "sealev_ln"
+    assert session.requests[0][1]["datetime"] == (
+        "2026-01-01T09:00:00Z/2026-01-01T10:30:00Z"
+    )
+
+
+@pytest.mark.asyncio
+async def test_async_get_latest_sea_level_returns_none_when_no_data() -> None:
+    """Stations without recent sea-level records have no measurement."""
+    session = FakeSession([{"features": []}])
+
+    measurement = await DmiTideApi(session).async_get_latest_sea_level(
+        "station-1",
+        start=datetime.fromisoformat("2026-01-01T09:00:00+00:00"),
+        end=datetime.fromisoformat("2026-01-01T10:00:00+00:00"),
+    )
+
+    assert measurement is None
 
 
 @pytest.mark.asyncio

@@ -33,6 +33,14 @@ class Prediction:
     value: float
 
 
+@dataclass(frozen=True)
+class SeaLevelMeasurement:
+    """An observed sea level."""
+
+    time: datetime
+    value: float
+
+
 class DmiTideApi:
     """Client for the DMI Ocean Observations API."""
 
@@ -80,6 +88,33 @@ class DmiTideApi:
             ]
         except (KeyError, TypeError, ValueError) as err:
             raise DmiTideApiError("Invalid tide prediction data received") from err
+
+    async def async_get_latest_sea_level(
+        self, station_id: str, start: datetime, end: datetime
+    ) -> SeaLevelMeasurement | None:
+        """Fetch the latest recent sea-level observation for a station."""
+        features = await self._async_get_features(
+            "observation",
+            {
+                "stationId": station_id,
+                "parameterId": "sealev_ln",
+                "datetime": f"{_format_datetime(start)}/{_format_datetime(end)}",
+            },
+        )
+        try:
+            measurements = [
+                SeaLevelMeasurement(
+                    time=datetime.fromisoformat(feature["properties"]["observed"]),
+                    value=float(feature["properties"]["value"]),
+                )
+                for feature in features
+            ]
+        except (KeyError, TypeError, ValueError) as err:
+            raise DmiTideApiError(
+                "Invalid sea-level observation data received"
+            ) from err
+
+        return max(measurements, key=lambda measurement: measurement.time, default=None)
 
     async def _async_get_features(
         self, collection: str, params: dict[str, Any] | None = None

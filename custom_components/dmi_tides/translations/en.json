@@ -28,6 +28,9 @@
             "next_low_tide": {
                 "name": "Next low tide"
             },
+            "sea_level": {
+                "name": "Latest sea level"
+            },
             "previous_high_tide": {
                 "name": "Previous high tide"
             },
